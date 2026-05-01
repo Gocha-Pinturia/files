@@ -1,0 +1,251 @@
+/* Constants for bricks */
+var NUM_ROWS = 8;
+var BRICK_TOP_OFFSET = 10;
+var BRICK_SPACING = 2;
+var NUM_BRICKS_PER_ROW = 10;
+var BRICK_HEIGHT = 10;
+var SPACE_FOR_BRICKS = getWidth() - (NUM_BRICKS_PER_ROW + 1) * BRICK_SPACING;
+var BRICK_WIDTH = SPACE_FOR_BRICKS / NUM_BRICKS_PER_ROW;
+
+/* Constants for ball and paddle */
+var PADDLE_WIDTH = 80;
+var PADDLE_HEIGHT = 15;
+var PADDLE_OFFSET = 10;
+
+var BALL_RADIUS = 15;
+
+
+var color = 'black';
+var isPaused = true;
+var text;
+var life = 3;
+var bricks = NUM_BRICKS_PER_ROW * NUM_ROWS * 2;
+var ball;
+var paddle;
+var paddleXpos = getWidth() / 2 - PADDLE_WIDTH / 2;
+var paddleYpos = getHeight() - PADDLE_HEIGHT - PADDLE_OFFSET;
+var dx = dxСoordinate();
+var dy = 8;
+
+// ხმის ფაილების ცვლადები.
+var shotSound = new Audio("https://raw.githubusercontent.com/Gocha-Pinturia/files/refs/heads/main/shot.mp3");
+var music = new Audio("https://raw.githubusercontent.com/Gocha-Pinturia/files/refs/heads/main/ay--korotkiy-vskrik.mp3");
+var pauseSound = new Audio("https://raw.githubusercontent.com/Gocha-Pinturia/files/refs/heads/main/vkontakte-message-sound.mp3");
+var paddleSound = new Audio("https://raw.githubusercontent.com/Gocha-Pinturia/files/refs/heads/main/throwing-a-ping-pong-ball-against-a-wall.mp3");
+var louseSound = new Audio("https://raw.githubusercontent.com/Gocha-Pinturia/files/refs/heads/main/the-wild-cry-of-the-loser.mp3");
+var victorySound = new Audio("https://raw.githubusercontent.com/Gocha-Pinturia/files/refs/heads/main/victory.mp3");
+var shortSound = new Audio("https://raw.githubusercontent.com/Gocha-Pinturia/files/refs/heads/main/short.mp3");
+
+function start(){
+    drawBricks();
+    paddle = new Rectangle(PADDLE_WIDTH, PADDLE_HEIGHT);
+    paddle.setPosition(paddleXpos, paddleYpos);
+    add(paddle);
+    ball = new Circle(BALL_RADIUS);
+    ball.setPosition(getWidth() / 2, getHeight() / 2);
+    add(ball);
+    mouseMoveMethod(paddleMove);
+    mouseClickMethod(pause);
+    infoText();
+    // music.play();
+}
+
+
+// ეს ფუნქცია შემთხვევითი წესით ირჩევს ბურთის კუთხის გასროლა.
+function dxСoordinate() {
+    var CoordinateX = Randomizer.nextInt(-5, 5);
+    while (CoordinateX > -3 && CoordinateX < 3) {
+        CoordinateX = Randomizer.nextInt(-5, 5);
+    }
+    return CoordinateX;
+}
+
+
+// ეს ფუნქცია ამოწმებს მოიგეთ თუ არა.
+function ifWon() {
+    if (bricks == 0) {
+        remove(text);
+        text = new Text("გილოცავთ, თქვენ გაიმარჯვეთ.", "20pt Arial" );
+        text.setPosition(getWidth() / 2 - text.getWidth() / 2, getHeight() / 2);
+        text.setColor(Color.yellow);
+        add(text);
+        stopTimer(drawBall);
+        mouseMoveMethod(null);
+        mouseClickMethod(null);
+        victorySound.play();
+    } 
+    if (life == 0) {
+        remove(text);
+        text = new Text("თქვენ წააგეთ სცადეთ კიდევ", "20pt Arial" );
+        text.setPosition(getWidth() / 2 - text.getWidth() / 2, getHeight() / 2);
+        text.setColor(Color.red);
+        add(text);
+        mouseMoveMethod(null);
+        mouseClickMethod(null);
+        louseSound.play();
+    }
+}
+
+
+// ეს ფუნქცია აჩვენებს, რამდენი მცდელობა დარჩა ან თუ წააგეთ.
+function infoText() {
+        remove(text);
+        text = new Text("თქვენ გაქვთ " + life + " მცდელობა", "20pt Arial" );
+        text.setPosition(getWidth() / 2 - text.getWidth() / 2, getHeight() / 2.5);
+        text.setColor(Color.grey);
+        add(text);
+}
+
+
+// ეს ფუნქცია აჩერებს ბურთს.
+function pause() {
+    if (!isPaused) {
+        stopTimer(drawBall);
+        isPaused = true;
+        infoText()
+        pauseSound.play();
+    } else {
+        setTimer(drawBall, 40);
+        isPaused = false;
+        remove(text);
+        pauseSound.play();
+    }
+    
+}
+
+
+// ეს ფუნქცია ამოძრავებს ჩოგანს მაუსის მიხედვით.
+function paddleMove(e) {
+
+    paddleXpos = e.getX();
+    if (e.getX() <= PADDLE_WIDTH / 2) {
+        paddle.setPosition(0, paddleYpos)
+    } else if (e.getX() >= getWidth() - PADDLE_WIDTH / 2) {
+        paddle.setPosition(getWidth() - PADDLE_WIDTH, paddleYpos)
+    } else {
+        paddle.setPosition(e.getX() - PADDLE_WIDTH / 2, paddleYpos)
+    }
+}
+
+
+// ეს ფუნქცია წაშლის კედლის ელემენტს როცა ბურთი შეეხება მას.
+function drawBall() {
+    checkWalls();
+    ball.move(dx, dy);
+    var top = getElementAt(ball.getX(), ball.getY() - ball.getRadius());
+    var down = getElementAt(ball.getX(), ball.getY() + ball.getRadius());
+    var left = getElementAt(ball.getX() - ball.getRadius(), ball.getY());
+    var right = getElementAt(ball.getX() + ball.getRadius(), ball.getY());
+
+    if (down == paddle) {
+        paddleSound.play();
+        dy = -Math.abs(dy);
+    } else if (down != paddle && down != null) {
+        shotSound.play();
+        remove(down);
+        bricks--;
+        ifWon();
+        dy = -dy;
+    }
+    
+    if (top == paddle) {
+        paddleSound.play();
+        dy = -dy;
+    } else if (top != paddle && top != null) {
+        shotSound.play();
+        remove(top);
+        bricks--;
+        ifWon();
+        dy = -dy;
+    }
+    
+    if (right == paddle) {
+        paddleSound.play();
+        dx = -dx;
+    } else if (right != paddle && right != null) {
+        shotSound.play();
+        remove(right);
+        bricks--;
+        ifWon();
+        dx = -dx;
+    }
+    
+    if (left == paddle) {
+        paddleSound.play();
+        dx = -dx;
+    } else if (left != paddle && left != null) {
+        shotSound.play();
+        remove(left);
+        bricks--;
+        ifWon();
+        dx = -dx;
+    }
+}
+
+
+// ეს ფუნქცია უკან აგდებს ბურთს როცა დაეჯახაბე ფანჯრის ჩარჩოს.
+function checkWalls(){
+    // Bounce off right wall
+    if(ball.getX() + ball.getRadius() > getWidth()){
+    	dx = -dx;
+    	shortSound.play();
+    }
+    
+    // Bounce off left wall
+    if(ball.getX() - ball.getRadius() < 0){
+        shortSound.play();
+    	dx = -dx;
+    }
+    
+    // Bounce off bottom wall
+    if(ball.getY() + ball.getRadius() > getHeight()){
+    	life--;
+    	
+    	remove(ball);
+        ball = new Circle(BALL_RADIUS);
+        ball.setPosition(getWidth() / 2, getHeight() / 2);
+        add(ball);
+        dy = Math.abs(dy);
+        pause();
+        music.play();
+        infoText();
+        ifWon();
+    }
+    
+    // Bounce off top wall
+    if(ball.getY() - ball.getRadius() < 0){
+    	dy = -dy;
+    }
+}
+
+
+// ეს ფუნქცია ქმნის თუ რამდენი აგურის რიგი იქნება კედელში
+function drawBricks() {
+    var counter = 1
+    while (counter <= NUM_ROWS * 2) {
+        buildWall(counter);
+        counter++;
+    }
+}
+
+
+// ეს ფუნქცია ქმნის ფერად კედელს 
+function buildWall(multy) {
+    if (multy <= 2 && multy >= 1 || multy >= 9 && multy <= 10) {
+        color = "red";
+    } else if (multy >= 3 && multy <= 4  || multy >= 11 && multy <= 12) {
+        color = "orange";
+    } else if (multy >= 5 && multy <= 6 || multy >= 13 && multy <= 14) {
+        color = 'green';
+    } else if (multy >= 7 && multy <= 8 || multy >= 15 && multy <= 16) {
+        color = "blue";
+    }
+    
+    var brickHeightSpace = BRICK_TOP_OFFSET + BRICK_SPACING;
+    for (var i = 0; i < NUM_BRICKS_PER_ROW; i++) {
+        var brick = new Rectangle(BRICK_WIDTH, BRICK_HEIGHT);
+        brick.setPosition((BRICK_SPACING + BRICK_WIDTH) * i + BRICK_SPACING, BRICK_TOP_OFFSET + brickHeightSpace * (multy - 1));
+        brick.setColor(color);
+        add(brick);
+    }
+}
